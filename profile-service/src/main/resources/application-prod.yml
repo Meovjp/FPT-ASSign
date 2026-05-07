@@ -1,0 +1,13 @@
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    org.springframework.web: WARN
+    org.springframework.security: WARN
+    com.devteria.profile.notification: DEBUG
+    com.devteria.profile.configuration: DEBUG
+    org.springframework.kafka: INFO
+    org.springframework.web.socket: DEBUG
+    org.springframework.messaging: DEBUG

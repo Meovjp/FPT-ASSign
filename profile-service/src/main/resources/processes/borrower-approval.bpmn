@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.46.1" xsi:schemaLocation="http://www.omg.org/spec/BPMN/20100524/MODEL&#10;               http://www.omg.org/spec/BPMN/20100524/MODEL/BPMN20.xsd">
+  <process id="borrower-approval-process" name="Borrower Profile Approval"  camunda:historyTimeToLive="P30D" isExecutable="true">
+    <startEvent id="startEvent" name="Profile Submitted">
+      <outgoing>flow_start_to_risk</outgoing>
+    </startEvent>
+    <serviceTask id="task_calculateRisk" name="Calculate Risk Score" camunda:asyncBefore="true" camunda:delegateExpression="${calculateRiskScoreDelegate}">
+      <extensionElements />
+      <incoming>flow_start_to_risk</incoming>
+      <incoming>flow_resubmit_to_risk</incoming>
+      <outgoing>flow_risk_to_adminTask</outgoing>
+    </serviceTask>
+    <userTask id="task_adminReview" name="Admin Review Profile" camunda:candidateGroups="ROLE_ADMIN">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="approved" label="Approve Profile?" type="boolean" />
+          <camunda:formField id="interestRate" label="Interest Rate (%)" type="long" />
+          <camunda:formField id="rejectionReason" label="Rejection Reason" type="string" />
+        </camunda:formData>
+      </extensionElements>
+      <incoming>flow_risk_to_adminTask</incoming>
+      <outgoing>flow_adminTask_to_gateway</outgoing>
+    </userTask>
+    <exclusiveGateway id="gateway_approval" name="Approved?">
+      <incoming>flow_adminTask_to_gateway</incoming>
+      <outgoing>flow_approved</outgoing>
+      <outgoing>flow_rejected</outgoing>
+    </exclusiveGateway>
+    <serviceTask id="task_notifyApproval" name="Send Approval Email" camunda:asyncBefore="true" camunda:delegateExpression="${notifyApprovalDelegate}">
+      <incoming>flow_approved</incoming>
+      <outgoing>flow_approval_to_end</outgoing>
+    </serviceTask>
+    <endEvent id="endEvent_approved" name="Profile Approved">
+      <incoming>flow_approval_to_end</incoming>
+    </endEvent>
+    <serviceTask id="task_notifyRejection" name="Send Rejection Email" camunda:asyncBefore="true" camunda:delegateExpression="${notifyRejectionDelegate}">
+      <incoming>flow_rejected</incoming>
+      <outgoing>flow_rejection_to_borrowerTask</outgoing>
+    </serviceTask>
+    <userTask id="task_borrowerUpdate" name="Borrower Update Profile" camunda:assignee="${borrowerUsername}">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="profileUpdated" label="Profile Updated?" type="boolean" />
+        </camunda:formData>
+      </extensionElements>
+      <incoming>flow_rejection_to_borrowerTask</incoming>
+      <outgoing>flow_resubmit_to_risk</outgoing>
+    </userTask>
+    <sequenceFlow id="flow_start_to_risk" sourceRef="startEvent" targetRef="task_calculateRisk" />
+    <sequenceFlow id="flow_risk_to_adminTask" sourceRef="task_calculateRisk" targetRef="task_adminReview" />
+    <sequenceFlow id="flow_adminTask_to_gateway" sourceRef="task_adminReview" targetRef="gateway_approval" />
+    <sequenceFlow id="flow_approved" name="Approved" sourceRef="gateway_approval" targetRef="task_notifyApproval">
+      <conditionExpression xsi:type="tFormalExpression">
+        ${approved == true}
+      </conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_rejected" name="Rejected" sourceRef="gateway_approval" targetRef="task_notifyRejection">
+      <conditionExpression xsi:type="tFormalExpression">
+        ${approved == false}
+      </conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_approval_to_end" sourceRef="task_notifyApproval" targetRef="endEvent_approved" />
+    <sequenceFlow id="flow_rejection_to_borrowerTask" sourceRef="task_notifyRejection" targetRef="task_borrowerUpdate" />
+    <sequenceFlow id="flow_resubmit_to_risk" sourceRef="task_borrowerUpdate" targetRef="task_calculateRisk" />
+  </process>
+  <bpmndi:BPMNDiagram xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" id="diagram">
+    <bpmndi:BPMNPlane bpmnElement="borrower-approval-process">
+      <bpmndi:BPMNShape id="shape_startEvent" bpmnElement="startEvent">
+        <dc:Bounds x="152" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="128" y="225" width="85" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_calculateRisk" bpmnElement="task_calculateRisk">
+        <dc:Bounds x="240" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_adminReview" bpmnElement="task_adminReview">
+        <dc:Bounds x="420" y="160" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_gateway" bpmnElement="gateway_approval" isMarkerVisible="true">
+        <dc:Bounds x="605" y="175" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="604" y="232" width="53" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_notifyApproval" bpmnElement="task_notifyApproval">
+        <dc:Bounds x="720" y="80" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_endApproved" bpmnElement="endEvent_approved">
+        <dc:Bounds x="902" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="880" y="145" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_notifyRejection" bpmnElement="task_notifyRejection">
+        <dc:Bounds x="720" y="280" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_borrowerUpdate" bpmnElement="task_borrowerUpdate">
+        <dc:Bounds x="420" y="280" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge1" bpmnElement="flow_start_to_risk">
+        <di:waypoint x="188" y="200" />
+        <di:waypoint x="240" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge8" bpmnElement="flow_resubmit_to_risk">
+        <di:waypoint x="420" y="320" />
+        <di:waypoint x="300" y="320" />
+        <di:waypoint x="300" y="240" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="330" y="352" width="60" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge2" bpmnElement="flow_risk_to_adminTask">
+        <di:waypoint x="360" y="200" />
+        <di:waypoint x="420" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge3" bpmnElement="flow_adminTask_to_gateway">
+        <di:waypoint x="540" y="200" />
+        <di:waypoint x="605" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge4" bpmnElement="flow_approved">
+        <di:waypoint x="630" y="175" />
+        <di:waypoint x="630" y="120" />
+        <di:waypoint x="720" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="650" y="142" width="47" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge6" bpmnElement="flow_rejected">
+        <di:waypoint x="630" y="225" />
+        <di:waypoint x="630" y="320" />
+        <di:waypoint x="720" y="320" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="650" y="258" width="44" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge5" bpmnElement="flow_approval_to_end">
+        <di:waypoint x="840" y="120" />
+        <di:waypoint x="902" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge7" bpmnElement="flow_rejection_to_borrowerTask">
+        <di:waypoint x="720" y="320" />
+        <di:waypoint x="540" y="320" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

@@ -1,0 +1,111 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /profile
+
+spring:
+  application:
+    name: profile-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://127.0.0.1:8180/realms/P2P_Lending
+  datasource:
+    url: jdbc:mysql://localhost:3307/user_db
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update # Tự động tạo/cập nhật bảng dựa trên Entity
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  cache:
+    type: redis
+    data:
+      redis:
+        host: localhost
+        port: 6379
+        timeout: 2s
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: profile-service-notification
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.devteria.profile.notification.dto
+        spring.json.value.default.type: com.devteria.profile.notification.dto.WorkflowNotificationEvent
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: nguyenminhtruong0905@gmail.com
+    password: biow yaci jfnm covm
+
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+idp:
+  realm: P2P_Lending
+  url: http://127.0.0.1:8180
+  client-id: spring_app
+  client-secret: ZiPebUzBjKtQfsoycwkZocZIIA4xXP7l
+
+app:
+  internal-secret: "super-secret-key-only-keycloak-knows-123!" # Khai báo mã bí mật
+  password-reset:
+    token-ttl-minutes: 15
+    frontend-url: http://localhost:4200
+    debug-return-token: true
+  mail:
+    from: no-reply@example.com
+
+  login-rate-limit:
+    max-attempts: 10
+    window-seconds: 60
+  kafka:
+    topics:
+      workflow-notifications: workflow.notifications
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.camunda.bpm.engine: DEBUG
+
+
+camunda:
+  bpm:
+    admin-user:
+      id: admin
+      password: admin
+      firstName: Admin
+      lastName: User
+    auto-deployment-enabled: true
+    database:
+      type: mysql
+      schema-update: true
+    history-level: full
+
+camunda.bpm:
+  generic-properties:
+    properties:
+      # Cho phép dấu gạch dưới (_) trong ID của Group/User
+      general-resource-whitelist-pattern: "[a-zA-Z0-9-_]+"
+#  datasource:
+#    url: jdbc:mysql://localhost:3307/camunda_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+#    username: root
+#    password: root
+#    driver-class-name: com.mysql.cj.jdbc.Driver
+
+
+
+
