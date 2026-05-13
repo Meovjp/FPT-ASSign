@@ -60,6 +60,8 @@ idp:
   url: http://127.0.0.1:8180
   client-id: spring_app
   client-secret: ZiPebUzBjKtQfsoycwkZocZIIA4xXP7l
+  client-id2: spring_app
+  client-secret2: ZiPebUzBjKtQfsoycwkZocZIIA4xXP7l
 
 app:
   internal-secret: "super-secret-key-only-keycloak-knows-123!" # Khai báo mã bí mật

@@ -36,6 +36,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/ws/**","/camunda/**","/api/reports/**", "/auth/**", "/profiles", "/internal/auth/**").permitAll()
                         .anyRequest().authenticated()
                 )

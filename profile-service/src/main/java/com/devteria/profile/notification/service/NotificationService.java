@@ -1,10 +1,7 @@
 package com.devteria.profile.notification.service;
 
 import java.time.LocalDateTime;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import com.devteria.profile.entity.Notification;
@@ -29,30 +26,6 @@ public class NotificationService {
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
-//    @Transactional
-//    public void handleEvent(WorkflowNotificationEvent event) {
-//        Set<String> recipients = resolveRecipients(event);
-//
-//        if (recipients.isEmpty()) {
-//            log.warn("No recipients resolved for notification event {}", event.getEventType());
-//            return;
-//        }
-//
-//        for (String recipient : recipients) {
-//            Notification saved = notificationRepository.save(Notification.builder()
-//                    .recipientUsername(recipient)
-//                    .actorUsername(event.getActorUsername())
-//                    .eventType(event.getEventType())
-//                    .title(event.getTitle())
-//                    .content(event.getContent())
-//                    .processInstanceId(event.getProcessInstanceId())
-//                    .taskId(event.getTaskId())
-//                    .readStatus(false)
-//                    .build());
-//
-//            pushRealtime(recipient, saved);
-//        }
-//    }
 public void handleEvent(WorkflowNotificationEvent event) {
     Set<String> recipients = resolveRecipients(event);
     if (recipients.isEmpty()) {
@@ -76,7 +49,7 @@ public void handleEvent(WorkflowNotificationEvent event) {
     // 2. Batch Insert: Chỉ 1 lần I/O với cơ sở dữ liệu
     List<Notification> savedNotifications = notificationRepository.saveAll(notificationsToSave);
 
-    // 3. Đẩy WebSocket (Lưu ý: Bạn nên tạo một ThreadPool và gắn @Async cho hàm pushRealtime)
+    // 3. Đẩy WebSocket (nên tạo một ThreadPool và gắn @Async cho hàm pushRealtime)
     for (Notification saved : savedNotifications) {
         pushRealtime(saved.getRecipientUsername(), saved);
     }
@@ -119,26 +92,7 @@ public void handleEvent(WorkflowNotificationEvent event) {
         notificationRepository.saveAll(unread);
     }
 
-//    private Set<String> resolveRecipients(WorkflowNotificationEvent event) {
-//        Set<String> recipients = new LinkedHashSet<>();
-//
-//        if (event.getRecipientUsernames() != null) {
-//            recipients.addAll(event.getRecipientUsernames()
-//                    .stream()
-//                    .filter(s -> s != null && !s.isBlank())
-//                    .collect(Collectors.toList()));
-//        }
-//
-//        if (event.getRecipientRole() != null && !event.getRecipientRole().isBlank()) {
-//            recipients.addAll(userRepository.findAll()
-//                    .stream()
-//                    .filter(user -> user.hasRole(event.getRecipientRole()))
-//                    .map(User::getUsername)
-//                    .collect(Collectors.toSet()));
-//        }
-//
-//        return recipients;
-//    }
+
 
     private Set<String> resolveRecipients(WorkflowNotificationEvent event) {
         Set<String> recipients = new LinkedHashSet<>();
@@ -183,5 +137,14 @@ public void handleEvent(WorkflowNotificationEvent event) {
                 .createdAt(n.getCreatedAt())
                 .readAt(n.getReadAt())
                 .build();
+    }
+
+    public void sendForceLogoutSignal(String username) {
+        // Gửi một thông điệp đặc biệt xuống topic riêng của user
+        messagingTemplate.convertAndSendToUser(
+                username,
+                "/queue/system-events",
+                Map.of("type", "FORCE_LOGOUT", "message", "Your account roles have been updated by Admin. Please login again.")
+        );
     }
 }

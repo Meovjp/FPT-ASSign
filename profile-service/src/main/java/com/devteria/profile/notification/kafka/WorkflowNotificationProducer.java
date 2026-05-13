@@ -1,21 +1,23 @@
 package com.devteria.profile.notification.kafka;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
 import com.devteria.profile.notification.dto.WorkflowNotificationEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class WorkflowNotificationProducer {
 
     private final KafkaTemplate<String, WorkflowNotificationEvent> kafkaTemplate;
+
+
 
     @Value("${app.kafka.topics.workflow-notifications:workflow.notifications}")
     private String workflowNotificationsTopic;

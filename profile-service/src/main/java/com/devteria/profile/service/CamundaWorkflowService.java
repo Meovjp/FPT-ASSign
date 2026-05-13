@@ -8,6 +8,7 @@ import com.devteria.profile.exception.AppException;
 import com.devteria.profile.exception.ErrorCode;
 import com.devteria.profile.notification.kafka.WorkflowNotificationProducer;
 import com.devteria.profile.repository.BorrowerProfileRepository;
+import com.devteria.profile.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.HistoryService;
@@ -44,7 +45,8 @@ public class CamundaWorkflowService {
     private final BorrowerProfileService borrowerProfileService;
     private final BorrowerProfileRepository borrowerProfileRepository;
     private final WorkflowNotificationProducer workflowNotificationProducer;
-
+    // BỔ SUNG ĐỂ LẤY THÔNG TIN USER (CHO FAT EVENT)
+    private final UserRepository userRepository;
     // ─── START PROCESS ──────────────────────────────────────────────────────
 
     /**

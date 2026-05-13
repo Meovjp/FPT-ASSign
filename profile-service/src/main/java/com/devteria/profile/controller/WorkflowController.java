@@ -42,7 +42,7 @@ public class WorkflowController {
 
     /**
      * Admin xem tất cả tasks đang chờ xét duyệt.
-     * CandidateGroup = "admin", TaskKey = "task_adminReview"
+     * CandidateGroup = "ROLE_ADMIN", TaskKey = "task_adminReview"
      */
     @GetMapping("/tasks/admin")
     @PreAuthorize("hasRole('ADMIN')") // Phân quyền Admin
